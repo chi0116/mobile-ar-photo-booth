@@ -1,0 +1,10 @@
+{
+  "eventName": "AR PHOTO BOOTH",
+  "tagline": "為此刻留下一張回憶",
+  "frameUrl": "assets/frame.png",
+  "headline": "A SPECIAL DAY",
+  "subtitle": "Make it memorable",
+  "footer": "Capture the moment",
+  "credit": "YOUR EVENT LOGO",
+  "defaultCamera": "user"
+}
