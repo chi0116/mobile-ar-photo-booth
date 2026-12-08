@@ -1,5 +1,5 @@
 'use strict';
-const CONFIG={"eventName":"AR PHOTO BOOTH","tagline":"為此刻留下一張回憶","frameUrl":"assets/frame.png","defaultCamera":"user","captionMode":"C","captions":["留住此刻的美好","讓今天成為珍貴的回憶","綻放屬於自己的光芒"],"defaultCaption":"留住此刻的美好","captionColor":"#ffffff","captionFontSize":48,"captionY":1830};
+const CONFIG=PhotoDesign.clean();
 const $=id=>document.getElementById(id), W=1080,H=1920;
 const video=$('video'), demo=$('demo'), frame=$('frame'), preview=$('preview'), status=$('status');
 let stream=null,facing='user',mirrored=false,source='demo',photoURL=null,photoFile=null,frameImage=null,busy=false;
@@ -22,17 +22,7 @@ function setupCaptions(){
   input.oninput=()=>{if(busy)return;activeCaption=normalizeCaption(input.value);renderFrame();};
   $('caption-random').onclick=()=>{if(busy)return;randomCaption();renderFrame();};
 }
-function drawFrame(c){
-  c.save();
-  if(frameImage)c.drawImage(frameImage,0,0,W,H);
-  else {c.fillStyle='#f1d9d1';c.fillRect(0,0,W,14);c.fillRect(0,H-14,W,14);c.fillRect(0,0,14,H);c.fillRect(W-14,0,14,H);}
-  if(activeCaption){
-    c.textAlign='center';c.textBaseline='middle';c.font='600 '+CONFIG.captionFontSize+'px system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif';
-    c.lineJoin='round';c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.7)';c.fillStyle=CONFIG.captionColor;
-    c.strokeText(activeCaption,W/2,CONFIG.captionY,W-112);c.fillText(activeCaption,W/2,CONFIG.captionY,W-112);
-  }
-  c.restore();
-}
+function drawFrame(c){PhotoDesign.draw(c,frameImage,activeCaption,CONFIG);}
 function renderFrame(){const c=frame.getContext('2d');c.clearRect(0,0,W,H);drawFrame(c);}
 function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
 async function startCamera(next=facing){if(busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;stopCamera();try{if(!navigator.mediaDevices?.getUserMedia)throw Error('SECURE');say('正在開啟相機…');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:1920},height:{ideal:1080}}});facing=stream.getVideoTracks()[0].getSettings().facingMode||next;mirrored=facing==='user';video.srcObject=stream;await video.play();video.style.transform=mirrored?'scaleX(-1)':'none';video.hidden=false;demo.hidden=true;source='camera';$('mode').textContent='LIVE';$('start').hidden=true;$('flip').hidden=false;say('相機已就緒，按白色快門拍照。');}catch(e){stopCamera();video.hidden=true;demo.hidden=false;source='demo';$('mode').textContent='DEMO';$('start').hidden=false;$('flip').hidden=true;say('未能開啟相機。請使用 HTTPS 網站及 Safari／Chrome，確認相機權限後再試。亦可使用示範或選擇相片。');}finally{busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}}
@@ -49,10 +39,7 @@ async function init(){
     const response=await fetch('./config.json',{cache:'no-cache'});
     if(!response.ok) throw Error('Config unavailable');
     const settings=await response.json();
-    for(const key of Object.keys(CONFIG)) if(typeof CONFIG[key]==='string'&&typeof settings[key]==='string') CONFIG[key]=settings[key];
-    if(Array.isArray(settings.captions)){const list=settings.captions.filter(s=>typeof s==='string').map(normalizeCaption).filter(Boolean);if(list.length)CONFIG.captions=[...new Set(list)];}
-    if(Number.isFinite(settings.captionFontSize))CONFIG.captionFontSize=Math.min(80,Math.max(24,settings.captionFontSize));
-    if(Number.isFinite(settings.captionY))CONFIG.captionY=Math.min(1870,Math.max(60,settings.captionY));
+    Object.assign(CONFIG,PhotoDesign.clean(settings));
   }catch(e){warning='未能讀取 config.json，使用預設設定。';}
   $('event-name').textContent=CONFIG.eventName; $('tagline').textContent=CONFIG.tagline;
   document.title=CONFIG.eventName; facing=CONFIG.defaultCamera==='environment'?'environment':'user';
