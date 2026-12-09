@@ -3,14 +3,16 @@
   "tagline": "為此刻留下一張回憶",
   "frameUrl": "assets/frame.png",
   "defaultCamera": "user",
-  "captionMode": "C",
+  "captionMode": "B",
   "captions": [
     "留住此刻的美好",
     "讓今天成為珍貴的回憶",
     "綻放屬於自己的光芒"
   ],
-  "defaultCaption": "留住此刻的美好",
-  "captionColor": "#ffffff",
+  "defaultCaption": "綻放屬於自己的光芒",
+  "captionColor": "#700000",
   "captionFontSize": 48,
-  "captionY": 1830
+  "captionY": 1830,
+  "captionX": 540,
+  "captionFontFamily": "mono"
 }
