@@ -23,7 +23,7 @@ function setupCaptions(){
   $('caption-random').onclick=()=>{if(busy)return;randomCaption();renderFrame();};
 }
 function drawFrame(c){PhotoDesign.draw(c,frameImage,activeCaption,CONFIG);}
-function renderFrame(){const c=frame.getContext('2d');c.clearRect(0,0,W,H);drawFrame(c);}
+function renderFrame(){const c=PhotoDesign.preparePreview(frame);c.clearRect(0,0,W,H);drawFrame(c);}
 function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
 async function startCamera(next=facing){if(busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;stopCamera();try{if(!navigator.mediaDevices?.getUserMedia)throw Error('SECURE');say('正在開啟相機…');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:1920},height:{ideal:1080}}});facing=stream.getVideoTracks()[0].getSettings().facingMode||next;mirrored=facing==='user';video.srcObject=stream;await video.play();video.style.transform=mirrored?'scaleX(-1)':'none';video.hidden=false;demo.hidden=true;source='camera';$('mode').textContent='LIVE';$('start').hidden=true;$('flip').hidden=false;say('相機已就緒，按白色快門拍照。');}catch(e){stopCamera();video.hidden=true;demo.hidden=false;source='demo';$('mode').textContent='DEMO';$('start').hidden=false;$('flip').hidden=true;say('未能開啟相機。請使用 HTTPS 網站及 Safari／Chrome，確認相機權限後再試。亦可使用示範或選擇相片。');}finally{busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}}
 function clearPhoto(){if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;photoFile=null;preview.removeAttribute('src');$('download').removeAttribute('href');}
@@ -44,7 +44,7 @@ async function init(){
   $('event-name').textContent=CONFIG.eventName; $('tagline').textContent=CONFIG.tagline;
   document.title=CONFIG.eventName; facing=CONFIG.defaultCamera==='environment'?'environment':'user';
   if(CONFIG.frameUrl){try{const img=new Image();const frameURL=new URL(CONFIG.frameUrl,location.href);if(frameURL.origin!==location.origin)throw Error('Frame must be hosted locally');img.src=frameURL.href;await img.decode();if(img.naturalWidth!==W||img.naturalHeight!==H)throw Error('Wrong dimensions');frameImage=img;}catch(e){warning+=' 相框載入失敗或尺寸不符，使用預設相框。';}}
-  CONFIG.captionMode=['A','B','C','D'].includes(CONFIG.captionMode)?CONFIG.captionMode:'C';CONFIG.defaultCaption=normalizeCaption(CONFIG.defaultCaption);setupCaptions();renderFrame(); $('start').disabled=$('shoot').disabled=$('upload').disabled=false;
+  CONFIG.captionMode=['A','B','C','D'].includes(CONFIG.captionMode)?CONFIG.captionMode:'C';CONFIG.defaultCaption=normalizeCaption(CONFIG.defaultCaption);setupCaptions();renderFrame();if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>renderFrame());observer.observe(frame.parentElement);}window.addEventListener('resize',renderFrame); $('start').disabled=$('shoot').disabled=$('upload').disabled=false;
   say(warning+' 示範模式：可直接按白色快門試拍，或開啟相機。');
 }
 init();

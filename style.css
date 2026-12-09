@@ -21,3 +21,6 @@ header p{font-size:12px;color:#e7e8eb;line-height:1.2;overflow-wrap:anywhere}
 @media(max-width:360px){.controls{gap:5px}#live button:not(#shoot){min-width:64px;font-size:13px;padding:5px 6px}button,a.action{font-size:14px;padding:7px 8px}}
 @media(max-height:600px) and (orientation:portrait){.panel{gap:4px}#status{font-size:12px}.note{font-size:10px}}
 @media(orientation:landscape) and (max-height:600px){.panel{justify-content:center}}
+
+/* M05.1.1: natural Traditional Chinese glyphs and device-pixel preview. */
+body,button,a.action,#caption-select,#caption-custom{font-family:"PingFang HK","PingFang TC","Noto Sans CJK HK","Noto Sans HK","Noto Sans CJK TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}button,a.action,#live button:not(#shoot),#caption-select,#caption-custom{font-weight:500}#frame,#preview{image-rendering:auto}

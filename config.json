@@ -14,5 +14,6 @@
   "captionFontSize": 64,
   "captionY": 1830,
   "captionX": 540,
-  "captionFontFamily": "mono"
+  "captionFontFamily": "system",
+  "captionOutlineWidth": 3
 }
