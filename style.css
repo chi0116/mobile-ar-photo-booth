@@ -24,3 +24,15 @@ header p{font-size:12px;color:#e7e8eb;line-height:1.2;overflow-wrap:anywhere}
 
 /* M05.1.1: natural Traditional Chinese glyphs and device-pixel preview. */
 body,button,a.action,#caption-select,#caption-custom{font-family:"PingFang HK","PingFang TC","Noto Sans CJK HK","Noto Sans HK","Noto Sans CJK TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}button,a.action,#live button:not(#shoot),#caption-select,#caption-custom{font-weight:500}#frame,#preview{image-rendering:auto}
+
+/* M05.2: compact countdown row, separate non-exported overlay. */
+.timer-panel{flex:none;min-height:44px}
+#timer-options{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px}
+.timer-label{display:inline-flex;align-items:center;justify-content:center;gap:3px;color:#fff;font-size:13px;font-weight:500;padding:0 4px;white-space:nowrap}
+.timer-label svg{width:17px;height:17px;flex:none}
+#timer-options button{flex:1 1 0;max-width:76px;min-width:44px;min-height:44px;padding:5px 6px;font-size:14px;border-radius:10px;white-space:nowrap}
+#timer-options button[aria-pressed="true"]{background:#fff;color:#17181c;border-color:#fff;font-weight:700}
+#timer-cancel{width:100%;min-height:44px;background:#fff;color:#17181c;border-color:#fff;border-radius:10px}
+#countdown{display:grid;place-items:center;pointer-events:none;z-index:4}
+#countdown-number{display:grid;place-items:center;width:clamp(64px,38%,150px);aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.58);color:#fff;font-size:clamp(38px,24cqw,100px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;text-shadow:0 1px 5px #0008}
+@media(max-width:320px){.timer-label{padding:0 2px}.timer-label svg{display:none}#timer-options{gap:3px}}
