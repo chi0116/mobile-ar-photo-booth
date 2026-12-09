@@ -1,4 +1,4 @@
-# Mobile AR Photo Booth — M04.1 / v0.3.0
+# Mobile AR Photo Booth — M05.1 / v0.3.1
 
 ## 網站及管理
 - 網站：https://chi0116.github.io/mobile-ar-photo-booth/
@@ -28,7 +28,7 @@
 Settings > Pages > Deploy from a branch > main > / (root)。保留 HTTPS。
 本機可使用 python3 -m http.server 8000，瀏覽 http://localhost:8000/；不要直接雙擊 HTML 作完整測試。
 M02 已由使用者完成 13/13 真機測試（2026-12-08，基準 commit 278d998）。M03.1 已由使用者完成 12/12 真機測試（2026-12-08，commit 6a7ff3a）。M03.1.1 僅更新 HTML/CSS 排版，保留 camera.js、config.json 與 frame.png；Chromium 排版測試 7 種視窗尺寸 × 3 個介面狀態通過。M03.1.1 已由使用者完成 9/9 真機驗收（commit dac3f3c）。
-正式活動使用前須確認 GitHub Pages 服務條款與用途相符。M04.1 管理介面已加入，待使用者驗收。
+正式活動使用前須確認 GitHub Pages 服務條款與用途相符。M04.1 管理介面已於 2026-12-09 完成 26/26 使用者驗收（commit 1cc2beb）。
 
 ## M04.1 管理介面（不需要 AI）
 開啟 https://chi0116.github.io/mobile-ar-photo-booth/admin.html
@@ -40,3 +40,9 @@ M02 已由使用者完成 13/13 真機測試（2026-12-08，基準 commit 278d99
 5. 解壓 ZIP：在 GitHub 根目錄上傳 config.json，於 assets 資料夾上傳 frame.png；或使用分支一次提交兩個檔案，經 Pull Request 發佈。不要將 ZIP 本身上傳代替設定檔。
 6. 重新整理客人網站確認效果。管理介面不含帳戶認證、Token、直接發佈功能或雲端儲存。重新整理管理頁會失去尚未匯出的修改；可用匯入 config.json 恢復設定，另載入相框。
 新設定 captionX（預設 540）及 captionFontFamily（system/sans/serif/mono）同時由客人網站及管理介面共用 photo-design.js 渲染，舊設定不需修改。保留原有 fit-to-screen CSS 和相機、拍攝、儲存流程。
+
+## M05.1 文字可讀性及相機介面
+- 保留使用者最新上傳的相框及句子模式、文字色彩、字體與位置；本次僅將目前句子大小由 48px 增至 64px（若既有設定更大則保留）。
+- 客人及管理介面共用粗體文字及自動高反差描邊：深色文字使用白色描邊，淺色文字使用深色描邊；長句仍在畫面內等比例縮合。管理者可繼續自行調整大小與顏色。
+- 客人控制按鈕加入圖示並保留繁體中文標籤，增加文字對比，保留 Fit to Screen 排版。管理介面標籤及提示同步提升字級與對比。
+- M05.2 至 M05.6 尚未開始。M05.1 待新版真機驗收；不更改相機與拍攝程式。
