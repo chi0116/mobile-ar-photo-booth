@@ -83,3 +83,18 @@ main.is-review header{display:none}
 .viewer-controls button{min-width:44px}
 #viewer-scale{min-width:55px;text-align:center;font-variant-numeric:tabular-nums}
 .viewer-hint{text-align:center;margin:0;color:#dddfe6;font-size:12px;line-height:1.3}
+
+/* M05.5.1: album-first, separate share/download. */
+#save-album{display:flex;width:100%;min-height:46px;border-radius:12px;font-size:16px;font-weight:600}
+.review-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.review-actions button,.review-actions a.action{min-width:0;min-height:44px;border-radius:10px;padding:6px 4px;font-size:13px;gap:4px;white-space:nowrap}
+.review-actions button svg,.review-actions a svg{width:17px;height:17px}
+main.is-review #status{background:#292b33;border-radius:8px;padding:7px 9px;font-size:13px;color:#fff;line-height:1.4;text-align:left}
+#save-help{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;background:#111216;color:#fff;z-index:101}
+#save-help::backdrop{background:#111216}
+.save-help-shell{display:flex;flex-direction:column;gap:8px;height:100%;max-width:600px;margin:auto;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto}
+.save-help-shell p{flex:none;font-size:14px;line-height:1.45;margin:0}
+.save-help-image{flex:1 1 0;min-height:0;display:grid;place-items:center}
+#save-help-image{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;-webkit-touch-callout:default;user-select:auto}
+#save-help-download{flex:none;border-radius:10px;min-height:44px}
+@media(max-width:340px){.review-actions button svg,.review-actions a svg{display:none}.review-actions button,.review-actions a.action{font-size:12px}}
