@@ -5,15 +5,27 @@
   "defaultCamera": "user",
   "captionMode": "B",
   "captions": [
-    "留住此刻的美好",
-    "讓今天成為珍貴的回憶",
-    "綻放屬於自己的光芒"
+    "由香港迪士尼樂園度假區贊助"
   ],
-  "defaultCaption": "綻放屬於自己的光芒",
-  "captionColor": "#700000",
+  "defaultCaption": "由香港迪士尼樂園度假區贊助",
+  "captionColor": "#704d93",
   "captionFontSize": 64,
   "captionY": 1830,
   "captionX": 540,
   "captionFontFamily": "system",
-  "captionOutlineWidth": 3
+  "captionOutlineWidth": 3,
+  "timerEnabled": true,
+  "defaultTimer": 0,
+  "captureEffects": {
+    "flash": true,
+    "shutter": true,
+    "countdown": true,
+    "transition": true
+  },
+  "photoReview": {
+    "saveAlbum": true,
+    "share": true,
+    "download": true,
+    "zoom": true
+  }
 }
