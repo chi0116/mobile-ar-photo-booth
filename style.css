@@ -36,3 +36,13 @@ body,button,a.action,#caption-select,#caption-custom{font-family:"PingFang HK","
 #countdown{display:grid;place-items:center;pointer-events:none;z-index:4}
 #countdown-number{display:grid;place-items:center;width:clamp(64px,38%,150px);aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.58);color:#fff;font-size:clamp(38px,24cqw,100px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;text-shadow:0 1px 5px #0008}
 @media(max-width:320px){.timer-label{padding:0 2px}.timer-label svg{display:none}#timer-options{gap:3px}}
+
+/* M05.3: compact navigation; no additional control row. */
+.caption-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+#caption-panel .caption-heading label{margin:0}
+#caption-position{font-size:13px;font-weight:500;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.caption-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:center}
+.caption-nav button{width:44px;height:44px;min-height:44px;padding:0;border-radius:10px}
+.caption-nav button svg{width:23px;height:23px}
+.caption-nav select{min-width:0}
+.stage.caption-swipe{touch-action:pan-y pinch-zoom}
