@@ -46,3 +46,16 @@ body,button,a.action,#caption-select,#caption-custom{font-family:"PingFang HK","
 .caption-nav button svg{width:23px;height:23px}
 .caption-nav select{min-width:0}
 .stage.caption-swipe{touch-action:pan-y pinch-zoom}
+
+/* M05.4: overlays only; no layout changes. */
+#capture-flash{pointer-events:none;z-index:6;background:#fff;opacity:0}
+#capture-feedback{inset:8px 8px auto auto;width:auto;max-width:calc(100% - 16px);height:auto;padding:7px 10px;border-radius:9px;background:#111216e8;color:#fff;font-size:13px;line-height:1.35;font-weight:500;z-index:7;pointer-events:none}
+.fx-flash{animation:photo-flash 120ms ease-out both}
+.fx-shutter{animation:photo-shutter 150ms ease-out both}
+.fx-countdown{animation:photo-countdown 220ms ease-out both}
+.fx-preview{animation:photo-preview 180ms ease-out both}
+@keyframes photo-flash{from{opacity:.55}to{opacity:0}}
+@keyframes photo-shutter{0%{transform:scale(1)}40%{transform:scale(.88)}100%{transform:scale(1)}}
+@keyframes photo-countdown{from{transform:scale(1.12);opacity:.78}to{transform:scale(1);opacity:1}}
+@keyframes photo-preview{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.fx-flash,.fx-shutter,.fx-countdown,.fx-preview{animation:none!important}#capture-flash{opacity:0!important}}
