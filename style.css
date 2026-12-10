@@ -101,3 +101,20 @@ main.is-review #status{background:#292b33;border-radius:8px;padding:7px 9px;font
 
 /* M05.6 */
 .review-actions{grid-template-columns:repeat(var(--review-columns,3),minmax(0,1fr))}
+
+/* M06.3: guide over stage and modal; does not consume a control row. */
+#access-open{inset:6px 6px auto auto;width:auto;height:auto;min-height:40px;min-width:64px;padding:5px 8px;border-radius:10px;z-index:5;font-size:12px;background:#111216ed;color:#fff}
+#access-open.access-alert{border:1px solid #f1cb85;color:#ffe5ab}
+main.is-review #access-open{display:none}
+#access-guide{width:min(94vw,400px);max-height:85vh;max-height:85dvh;border:1px solid #646875;border-radius:16px;background:#202228;color:#fff;padding:0;overflow:auto}
+#access-guide::backdrop{background:#08090bc9}
+.access-card{padding:14px;display:grid;gap:10px;font-size:14px;line-height:1.5}
+.access-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.access-head h2{margin:0;font-size:19px}
+.access-card p,.access-card ol{margin:0}
+.access-card ol{padding-left:24px}
+.access-card li{margin:5px 0}
+#access-warning,#access-browser{background:#111216;border:1px solid #646875;border-radius:10px;padding:10px}
+#access-warning strong{color:#ffe1a0}
+#access-url{width:100%;min-height:40px;background:#15161b;color:#fff;border:1px solid #777;border-radius:6px;padding:6px;font-size:16px;margin:6px 0}
+.access-actions{display:flex;gap:6px;flex-wrap:wrap}.access-actions button{flex:1}

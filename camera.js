@@ -4,6 +4,42 @@ const $=id=>document.getElementById(id), W=1080,H=1920;
 const video=$('video'), demo=$('demo'), frame=$('frame'), preview=$('preview'), status=$('status');
 let stream=null,facing='user',mirrored=false,source='demo',photoURL=null,photoFile=null,frameImage=null,busy=false;
 function say(s){status.textContent=s;}
+const accessDialog=$('access-guide'),accessButton=$('access-open');
+let loadProblems=[],permissionIssue=null,accessOffline=navigator.onLine===false,accessSeen=false,accessReturn=null;
+const embedded=EventAccess.browser(navigator.userAgent)==='embedded';
+function refreshAccess(){
+ const parts=[];
+ if(accessOffline)parts.push('目前裝置回報離線。已載入的拍攝功能可繼續使用；如未載入完整相框或設定，請恢復網絡再重新載入。');
+ if(loadProblems.length)parts.push(loadProblems.join('；')+'。目前使用後備素材或設定，請連線後重新載入以確認正式活動版本。');
+ if(permissionIssue)parts.push(permissionIssue.text);
+ $('access-warning').hidden=parts.length===0;
+ $('access-warning-title').textContent=permissionIssue?.title||(loadProblems.length?'載入未完整':accessOffline?'網絡未連接':'');
+ $('access-warning-text').textContent=parts.join(' ');
+ $('access-browser').hidden=!embedded&&!permissionIssue;
+ $('access-reload').hidden=!loadProblems.length&&!accessOffline;
+ accessButton.classList.toggle('access-alert',parts.length>0||embedded);
+ accessButton.textContent=parts.length?'! 指引':embedded?'! 瀏覽器':'? 指引';
+}
+function showAccess(){
+ if(accessDialog.open)return;
+ accessReturn=document.activeElement;
+ refreshAccess();if(typeof accessDialog.showModal==='function')accessDialog.showModal();else accessDialog.setAttribute('open','');
+ $('access-continue').focus();
+}
+function closeAccess(){
+ if(!accessDialog.open)return;
+ if(typeof accessDialog.close==='function')accessDialog.close();else accessDialog.removeAttribute('open');
+ accessSeen=true;try{EventAccess.mark(window.localStorage);}catch(_){}
+ if(accessReturn?.isConnected)accessReturn.focus();accessReturn=null;
+}
+accessButton.onclick=()=>{if(!busy&&preview.hidden)showAccess();};
+$('access-close').onclick=$('access-continue').onclick=closeAccess;
+accessDialog.addEventListener('cancel',e=>{e.preventDefault();closeAccess();});
+$('access-reload').onclick=()=>{if(!busy&&preview.hidden)location.reload();};
+$('access-copy').onclick=async()=>{const input=$('access-url');input.focus();input.select();try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(input.value);$('access-copy-status').textContent='已複製網址。';}catch(_){$('access-copy-status').textContent='請長按或手動複製上方網址。';}};
+window.addEventListener('offline',()=>{accessOffline=true;refreshAccess();});
+window.addEventListener('online',()=>{accessOffline=false;refreshAccess();});
+
 function cover(ctx,img,w,h,mirror=false){const iw=img.videoWidth||img.naturalWidth||img.width, ih=img.videoHeight||img.naturalHeight||img.height;const k=Math.max(w/iw,h/ih);ctx.save();if(mirror){ctx.translate(w,0);ctx.scale(-1,1);}ctx.drawImage(img,(w-iw*k)/2,(h-ih*k)/2,iw*k,ih*k);ctx.restore();}
 function sample(){const c=demo.getContext('2d');let g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#a4c7cf');g.addColorStop(.55,'#e6d5bb');g.addColorStop(1,'#b7a58d');c.fillStyle=g;c.fillRect(0,0,W,H);c.fillStyle='#edf0df';c.fillRect(680,240,400,1000);c.strokeStyle='#a1b1ad';c.lineWidth=18;c.beginPath();c.moveTo(870,240);c.lineTo(870,1240);c.moveTo(680,680);c.lineTo(1080,680);c.stroke();c.fillStyle='#c4b69d';c.beginPath();c.moveTo(0,1450);c.quadraticCurveTo(520,1250,1080,1420);c.lineTo(1080,H);c.lineTo(0,H);c.fill();function ellipse(x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}ellipse(540,840,198,256,'#493e3a');c.fillStyle='#829a95';c.beginPath();c.moveTo(200,1640);c.lineTo(200,1400);c.quadraticCurveTo(200,1200,440,1195);c.lineTo(640,1195);c.quadraticCurveTo(880,1200,880,1400);c.lineTo(880,1640);c.fill();c.fillStyle='#d7a88b';c.fillRect(477,1060,126,190);ellipse(540,900,160,210,'#e8b99b');c.fillStyle='#493e3a';c.beginPath();c.moveTo(380,850);c.quadraticCurveTo(355,625,585,686);c.quadraticCurveTo(725,720,710,885);c.quadraticCurveTo(630,830,610,765);c.quadraticCurveTo(470,900,380,850);c.fill();ellipse(485,909,12,14,'#51423f');ellipse(595,909,12,14,'#51423f');c.beginPath();c.moveTo(508,1000);c.quadraticCurveTo(540,1030,572,1000);c.strokeStyle='#9f655c';c.lineWidth=10;c.lineCap='round';c.stroke();}
 let activeCaption='';
@@ -88,7 +124,7 @@ function setupCaptions(){
 function drawFrame(c){PhotoDesign.draw(c,frameImage,activeCaption,CONFIG);}
 function renderFrame(){const c=PhotoDesign.preparePreview(frame);c.clearRect(0,0,W,H);drawFrame(c);}
 function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
-async function startCamera(next=facing){if(busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;stopCamera();try{if(!navigator.mediaDevices?.getUserMedia)throw Error('SECURE');say('正在開啟相機…');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:1920},height:{ideal:1080}}});facing=stream.getVideoTracks()[0].getSettings().facingMode||next;mirrored=facing==='user';video.srcObject=stream;await video.play();video.style.transform=mirrored?'scaleX(-1)':'none';video.hidden=false;demo.hidden=true;source='camera';$('mode').textContent='LIVE';$('start').hidden=true;$('flip').hidden=false;say('相機已就緒，按白色快門拍照。');}catch(e){stopCamera();video.hidden=true;demo.hidden=false;source='demo';$('mode').textContent='DEMO';$('start').hidden=false;$('flip').hidden=true;say('未能開啟相機。請使用 HTTPS 網站及 Safari／Chrome，確認相機權限後再試。亦可使用示範或選擇相片。');}finally{busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}}
+async function startCamera(next=facing){if(busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;stopCamera();try{if(!navigator.mediaDevices?.getUserMedia)throw Error('SECURE');say('正在開啟相機…');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:1920},height:{ideal:1080}}});facing=stream.getVideoTracks()[0].getSettings().facingMode||next;mirrored=facing==='user';video.srcObject=stream;await video.play();video.style.transform=mirrored?'scaleX(-1)':'none';video.hidden=false;demo.hidden=true;source='camera';$('mode').textContent='LIVE';$('start').hidden=true;$('flip').hidden=false;permissionIssue=null;refreshAccess();say('相機已就緒，按白色快門拍照。');}catch(e){stopCamera();video.hidden=true;demo.hidden=false;source='demo';$('mode').textContent='DEMO';$('start').hidden=false;$('flip').hidden=true;permissionIssue=EventAccess.cameraError(e,window.isSecureContext!==false);say(permissionIssue.title+'，請查看指引。');showAccess();}finally{busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}}
 
 // M05.2: timer UI locks all capture-affecting controls until cancel or finish.
 let timerSeconds=0,timerReady=false;
@@ -177,12 +213,10 @@ async function init(){
   sample();
   let warning='';
   try{
-    const response=await fetch('./config.json',{cache:'no-cache'});
-    if(!response.ok) throw Error('Config unavailable');
-    const settings=await response.json();
+    const settings=await EventAccess.fetchConfig(fetch);
     const next=PhotoDesign.clean(settings), liveEffects=CONFIG.captureEffects;
     Object.assign(liveEffects,next.captureEffects);Object.assign(CONFIG,next,{captureEffects:liveEffects});
-  }catch(e){warning='未能讀取 config.json，使用預設設定。';}
+  }catch(e){warning='未能讀取活動設定，使用預設設定。';loadProblems.push('活動設定載入失敗');}
   // Only the dedicated noindex QA page requests a temporary C mode.
   if(document.body.dataset.captionQa==='C')CONFIG.captionMode='C';
  if(document.body.dataset.featureQa==='true'){try{const q=JSON.parse(decodeURIComponent(location.hash.slice(1)));const next=PhotoDesign.clean({...CONFIG,timerEnabled:q.timerEnabled,defaultTimer:q.defaultTimer,captureEffects:q.captureEffects,photoReview:q.photoReview});Object.assign(CONFIG.captureEffects,next.captureEffects);CONFIG.timerEnabled=next.timerEnabled;CONFIG.defaultTimer=next.defaultTimer;CONFIG.photoReview=next.photoReview;}catch(_){}}
@@ -190,8 +224,10 @@ async function init(){
  applyReviewOptions();
   $('event-name').textContent=CONFIG.eventName; $('tagline').textContent=CONFIG.tagline;
   document.title=CONFIG.eventName; facing=CONFIG.defaultCamera==='environment'?'environment':'user';
-  if(CONFIG.frameUrl){try{const img=new Image();const frameURL=new URL(CONFIG.frameUrl,location.href);if(frameURL.origin!==location.origin)throw Error('Frame must be hosted locally');img.src=frameURL.href;await img.decode();if(img.naturalWidth!==W||img.naturalHeight!==H)throw Error('Wrong dimensions');frameImage=img;}catch(e){warning+=' 相框載入失敗或尺寸不符，使用預設相框。';}}
+  if(CONFIG.frameUrl){try{const img=new Image();const frameURL=new URL(CONFIG.frameUrl,location.href);if(frameURL.origin!==location.origin)throw Error('Frame must be hosted locally');img.src=frameURL.href;await EventAccess.deadline(img.decode());if(img.naturalWidth!==W||img.naturalHeight!==H)throw Error('Wrong dimensions');frameImage=img;}catch(e){warning+=' 相框載入失敗或尺寸不符，使用預設相框。';loadProblems.push('相框載入失敗或尺寸不符');}}
   CONFIG.captionMode=['A','B','C','D'].includes(CONFIG.captionMode)?CONFIG.captionMode:'C';CONFIG.defaultCaption=normalizeCaption(CONFIG.defaultCaption);setupCaptions();renderFrame();if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>renderFrame());observer.observe(frame.parentElement);}window.addEventListener('resize',renderFrame); $('start').disabled=$('shoot').disabled=$('upload').disabled=false;timerReady=true;$('timer-panel').hidden=!CONFIG.timerEnabled;enableTimerOptions();
   say(warning+' 示範模式：可直接按白色快門試拍，或開啟相機。');
+  try{accessSeen=EventAccess.seen(window.localStorage);}catch(_){}
+  refreshAccess();if(!accessSeen||loadProblems.length||accessOffline)showAccess();
 }
 init();

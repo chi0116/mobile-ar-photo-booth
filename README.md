@@ -91,4 +91,9 @@ M02 已由使用者完成 13/13 真機測試（2026-12-08，基準 commit 278d99
 - timerEnabled 預設 true；defaultTimer 預設 0，可選 0/3/5/10。停用倒數時回復 0，控制列隱藏。
 - captureEffects（flash/shutter/countdown/transition）及 photoReview（saveAlbum/share/download/zoom）預設全部 true；舊設定自動補預設。減少動態效果仍優先。
 - 至少保留一種儲存或傳送方式，否則禁止匯出 JSON/ZIP 及試用。手動無效設定保留下載；只有分享而裝置不支援或分享失敗時顯示必要下載後備；相簿長按儲存頁保留後備下載。
-- 匯入、匯出、還原同步新設定；同事自行提交 config.json 及 assets/frame.png，毋須 AI 或後端。正式 config.json 及相框保持原檔。M05.6 待真機驗收。
+- 匯入、匯出、還原同步新設定；同事自行提交 config.json 及 assets/frame.png，毋須 AI 或後端。正式 config.json 及相框保持原檔。M05.6 已於 2026-12-10 完成 30/30 使用者驗收（commit aa84ba5）；M05 全部通過。
+
+## M06 發佈準備
+- v0.3.8 Release 已由使用者發佈，標籤指向 aa84ba5；M06.2 QR Code 使用者驗收 5/5 PASS。正式網址不變。
+- M06.3 v0.3.9：首次指引、本機記錄是否看過（不追蹤）、可重開指引、部分 App 內置瀏覽器識別、相機錯誤分類、網絡提示與設定／相框載入約 12 秒各自等待上限。後備警告保留於指引，可重新載入；不保證完全離線。正式 config.json 及相框未改。
+- [現場測試清單](EVENT_ACCESS_CHECKLIST.md)；M06.3 待實機驗收。
