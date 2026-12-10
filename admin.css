@@ -3,3 +3,14 @@
 
 /* M05.1.1: Chinese typography and stable preview geometry. */
 body,button,.upload,.inspector input:not([type=file]),select{font-family:"PingFang HK","PingFang TC","Noto Sans CJK HK","Noto Sans HK","Noto Sans CJK TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}button,.upload{font-weight:500}.art canvas{aspect-ratio:9/16;height:auto;image-rendering:auto}
+
+/* M05.6 */
+.settings-nav{display:flex;flex-wrap:wrap;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+.settings-nav a{display:inline-flex;align-items:center;min-height:36px;padding:5px 9px;text-decoration:none;border-radius:6px;background:#30323a;color:#fff}
+.inspector fieldset{scroll-margin-top:12px}
+.inspector label.toggle{display:flex;align-items:center;gap:10px;min-height:44px;margin:4px 0;color:#fff}
+.inspector label.toggle input[type=checkbox]{appearance:auto;display:inline-block;width:22px;height:22px;min-height:0;margin:0;padding:0;flex:none;accent-color:#f0dad2}
+.feature-preview{margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+.feature-preview p{font-size:13px;margin:5px 0;line-height:1.35;color:var(--muted)}
+#review-warning{color:#ffb5b5}
+@media(min-width:761px){.preview .art canvas{width:min(100%,calc((100dvh - 390px)*.5625))}.preview{max-height:calc(100dvh - 32px);overflow:auto}}

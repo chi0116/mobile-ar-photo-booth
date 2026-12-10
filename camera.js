@@ -15,7 +15,7 @@ const stage=frame.parentElement;
 const main=document.querySelector('main');
 const viewer=PhotoReview.create({dialog:$('photo-viewer'),area:$('viewer-area'),image:$('viewer-image'),close:$('viewer-close'),minus:$('viewer-minus'),plus:$('viewer-plus'),reset:$('viewer-reset'),label:$('viewer-scale'),opener:$('open-viewer')});
 let sharing=false;
-function openViewer(){if(!busy&&!preview.hidden&&photoURL)viewer.show(photoURL);}
+function openViewer(){if(CONFIG.photoReview.zoom&&!busy&&!preview.hidden&&photoURL)viewer.show(photoURL);}
 $('open-viewer').onclick=openViewer;preview.onclick=openViewer;
 const saveHelp=$('save-help');
 function closeSaveHelp(){
@@ -37,7 +37,7 @@ for(const id of ['download','save-help-download'])$(id).addEventListener('click'
  say(PhotoSave.messages.download);
  if(id==='save-help-download')$('save-help-status').textContent=PhotoSave.messages.download;
 });
-const effects=CaptureEffects.create({flash:$('capture-flash'),shutter:$('shoot'),number:$('countdown-number'),preview,feedback:$('capture-feedback'),options:CaptureEffects.defaults,reduced:()=>typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches});
+const effects=CaptureEffects.create({flash:$('capture-flash'),shutter:$('shoot'),number:$('countdown-number'),preview,feedback:$('capture-feedback'),options:CONFIG.captureEffects,reduced:()=>typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches});
 let swipeStart=null;
 function canNavigate(){return CONFIG.captionMode==='C'&&timerReady&&!busy&&!countdown.running&&preview.hidden&&!document.hidden&&CONFIG.captions.length>1;}
 function syncCaptionNavigation(){
@@ -113,7 +113,7 @@ function requestShot(){
  if(!timerReady||busy||countdown.running||!preview.hidden)return;
  if(source==='camera'&&(!stream||video.readyState<2||!video.videoWidth)){say('相機尚未準備好，請再試。');return;}
  effects.press();
- if(timerSeconds===0){void shoot();return;}
+ if(!CONFIG.timerEnabled||timerSeconds===0){void shoot();return;}
  swipeStart=null;
  timerPrevious=timerLocks.map(id=>[$(id),$(id).disabled]);
  busy=true;timerPrevious.forEach(([el])=>{el.disabled=true;});
@@ -126,6 +126,19 @@ $('timer-cancel').onclick=()=>countdown.cancel();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)countdown.cancel();});
 window.addEventListener('pagehide',()=>countdown.cancel());
 
+function reviewColumns(){main.style.setProperty('--review-columns',String(1+Number(!$('share').hidden)+Number(!$('download').hidden)));}
+function applyReviewOptions(){
+ const cfg=CONFIG.photoReview,canNative=PhotoReview.canShare(navigator,photoFile);
+ $('save-album').hidden=!cfg.saveAlbum;$('share').hidden=!cfg.share;
+ $('download').hidden=!cfg.download&&!(cfg.share&&!cfg.saveAlbum&&!canNative);
+ $('open-viewer').hidden=!cfg.zoom;preview.style.cursor=cfg.zoom?'zoom-in':'default';reviewColumns();
+}
+function reviewPrompt(){
+ const cfg=CONFIG.photoReview;
+ if(cfg.saveAlbum)return PhotoReview.canShare(navigator,photoFile)?PhotoSave.messages.ready:PhotoSave.messages.readyFallback;
+ if(cfg.share&&!PhotoReview.canShare(navigator,photoFile))return PhotoSave.messages.shareFallback;
+ return cfg.share?'拍攝完成，可分享相片'+(cfg.download?'或下載 PNG。':'。'):'拍攝完成，可下載 PNG。';
+}
 function clearPhoto(){closeSaveHelp();viewer.hide();if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;photoFile=null;preview.removeAttribute('src');$('download').removeAttribute('href');}
 async function shoot(){
  if(busy||!preview.hidden)return;
@@ -142,19 +155,19 @@ async function shoot(){
   clearPhoto();photoURL=URL.createObjectURL(blob);photoFile=new File([blob],'AR-Photo.png',{type:'image/png'});
   preview.src=photoURL;preview.hidden=false;stage.classList.remove('caption-swipe');
   $('mode').hidden=true;$('live').hidden=true;$('timer-panel').hidden=true;$('caption-panel').hidden=true;
-  $('review').hidden=false;main.classList.add('is-review');$('download').href=photoURL;stopCamera();
-  effects.success();say(PhotoReview.canShare(navigator,photoFile)?PhotoSave.messages.ready:PhotoSave.messages.readyFallback);
+  $('review').hidden=false;applyReviewOptions();main.classList.add('is-review');$('download').href=photoURL;stopCamera();
+  effects.success();say(reviewPrompt());
  }catch(e){effects.reset();say('未能產生相片，請再試。');}
  finally{locked.forEach(([el,disabled])=>{el.disabled=disabled;});busy=false;}
 }
-async function retake(){if(busy||preview.hidden||sharing)return;viewer.hide();effects.reset();main.classList.remove('is-review');preview.hidden=true;syncCaptionNavigation();clearPhoto();$('mode').hidden=false;$('review').hidden=true;$('live').hidden=false;$('timer-panel').hidden=false;$('caption-panel').hidden=CONFIG.captionMode==='A';if(CONFIG.captionMode==='B'){randomCaption();renderFrame();}if(source==='camera'){await startCamera(facing);}else{say('準備好再拍一張。');}}
+async function retake(){if(busy||preview.hidden||sharing)return;viewer.hide();effects.reset();main.classList.remove('is-review');preview.hidden=true;syncCaptionNavigation();clearPhoto();$('mode').hidden=false;$('review').hidden=true;$('live').hidden=false;$('timer-panel').hidden=!CONFIG.timerEnabled;$('caption-panel').hidden=CONFIG.captionMode==='A';if(CONFIG.captionMode==='B'){randomCaption();renderFrame();}if(source==='camera'){await startCamera(facing);}else{say('準備好再拍一張。');}}
 async function photoAction(action){
- if(!photoFile||sharing||busy)return;
+ if(!photoFile||sharing||busy||(action==='save'&&!CONFIG.photoReview.saveAlbum)||(action==='share'&&!CONFIG.photoReview.share))return;
  const file=photoFile;sharing=true;
  $('save-album').disabled=$('share').disabled=$('retake').disabled=true;
  try{
   const result=await PhotoSave.native(navigator,file,PhotoReview.canShare,action,message=>{if(photoFile===file)say(message);});
-  if(result==='fallback'&&action==='save'&&photoFile===file)openSaveHelp();
+  if(result==='fallback'&&photoFile===file){if(action==='save')openSaveHelp();else if(!CONFIG.photoReview.saveAlbum){$('download').hidden=false;reviewColumns();}}
  }finally{sharing=false;$('save-album').disabled=$('share').disabled=$('retake').disabled=false;}
 }
 $('save-album').onclick=()=>photoAction('save');
@@ -167,14 +180,18 @@ async function init(){
     const response=await fetch('./config.json',{cache:'no-cache'});
     if(!response.ok) throw Error('Config unavailable');
     const settings=await response.json();
-    Object.assign(CONFIG,PhotoDesign.clean(settings));
+    const next=PhotoDesign.clean(settings), liveEffects=CONFIG.captureEffects;
+    Object.assign(liveEffects,next.captureEffects);Object.assign(CONFIG,next,{captureEffects:liveEffects});
   }catch(e){warning='未能讀取 config.json，使用預設設定。';}
   // Only the dedicated noindex QA page requests a temporary C mode.
   if(document.body.dataset.captionQa==='C')CONFIG.captionMode='C';
+ if(document.body.dataset.featureQa==='true'){try{const q=JSON.parse(decodeURIComponent(location.hash.slice(1)));const next=PhotoDesign.clean({...CONFIG,timerEnabled:q.timerEnabled,defaultTimer:q.defaultTimer,captureEffects:q.captureEffects,photoReview:q.photoReview});Object.assign(CONFIG.captureEffects,next.captureEffects);CONFIG.timerEnabled=next.timerEnabled;CONFIG.defaultTimer=next.defaultTimer;CONFIG.photoReview=next.photoReview;}catch(_){}}
+ timerSeconds=CONFIG.timerEnabled?CONFIG.defaultTimer:0;
+ applyReviewOptions();
   $('event-name').textContent=CONFIG.eventName; $('tagline').textContent=CONFIG.tagline;
   document.title=CONFIG.eventName; facing=CONFIG.defaultCamera==='environment'?'environment':'user';
   if(CONFIG.frameUrl){try{const img=new Image();const frameURL=new URL(CONFIG.frameUrl,location.href);if(frameURL.origin!==location.origin)throw Error('Frame must be hosted locally');img.src=frameURL.href;await img.decode();if(img.naturalWidth!==W||img.naturalHeight!==H)throw Error('Wrong dimensions');frameImage=img;}catch(e){warning+=' 相框載入失敗或尺寸不符，使用預設相框。';}}
-  CONFIG.captionMode=['A','B','C','D'].includes(CONFIG.captionMode)?CONFIG.captionMode:'C';CONFIG.defaultCaption=normalizeCaption(CONFIG.defaultCaption);setupCaptions();renderFrame();if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>renderFrame());observer.observe(frame.parentElement);}window.addEventListener('resize',renderFrame); $('start').disabled=$('shoot').disabled=$('upload').disabled=false;timerReady=true;enableTimerOptions();
+  CONFIG.captionMode=['A','B','C','D'].includes(CONFIG.captionMode)?CONFIG.captionMode:'C';CONFIG.defaultCaption=normalizeCaption(CONFIG.defaultCaption);setupCaptions();renderFrame();if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>renderFrame());observer.observe(frame.parentElement);}window.addEventListener('resize',renderFrame); $('start').disabled=$('shoot').disabled=$('upload').disabled=false;timerReady=true;$('timer-panel').hidden=!CONFIG.timerEnabled;enableTimerOptions();
   say(warning+' 示範模式：可直接按白色快門試拍，或開啟相機。');
 }
 init();

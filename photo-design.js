@@ -2,13 +2,13 @@
 // Shared artwork renderer and configuration contract (camera + admin).
 const PhotoDesign=(()=>{
 const W=1080,H=1920;
-const defaults={"eventName":"AR PHOTO BOOTH","tagline":"為此刻留下一張回憶","frameUrl":"assets/frame.png","defaultCamera":"user","captionMode":"C","captions":["留住此刻的美好","讓今天成為珍貴的回憶","綻放屬於自己的光芒"],"defaultCaption":"留住此刻的美好","captionColor":"#ffffff","captionFontSize":64,"captionY":1830,"captionX":540,"captionFontFamily":"system","captionOutlineWidth":3};
+const defaults={"eventName":"AR PHOTO BOOTH","tagline":"為此刻留下一張回憶","frameUrl":"assets/frame.png","defaultCamera":"user","captionMode":"C","captions":["留住此刻的美好","讓今天成為珍貴的回憶","綻放屬於自己的光芒"],"defaultCaption":"留住此刻的美好","captionColor":"#ffffff","captionFontSize":64,"captionY":1830,"captionX":540,"captionFontFamily":"system","captionOutlineWidth":3,timerEnabled:true,defaultTimer:0,captureEffects:{flash:true,shutter:true,countdown:true,transition:true},photoReview:{saveAlbum:true,share:true,download:true,zoom:true}};
 const tc='"PingFang HK", "PingFang TC", "Noto Sans CJK HK", "Noto Sans HK", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC"';
 const fonts={system:tc+', system-ui, sans-serif',sans:tc+', Arial, sans-serif',serif:'"Songti TC", "Noto Serif CJK HK", "Noto Serif HK", "Noto Serif CJK TC", "PMingLiU", Georgia, serif',mono:'monospace, '+tc+', sans-serif'};
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const normalize=s=>Array.from(String(s??'').replace(/[\r\n]+/g,' ').trim()).slice(0,40).join('');
 function clean(input={}){
- const out={...defaults,captions:[...defaults.captions]};
+ const out={...defaults,captions:[...defaults.captions],captureEffects:{...defaults.captureEffects},photoReview:{...defaults.photoReview}};
  if(!input||typeof input!=='object'||Array.isArray(input))return out;
  for(const k of ['eventName','tagline'])if(typeof input[k]==='string')out[k]=input[k].slice(0,100);
  if(typeof input.frameUrl==='string'&&input.frameUrl.trim())out.frameUrl=input.frameUrl;
@@ -20,6 +20,11 @@ function clean(input={}){
  if(/^#[0-9a-f]{6}$/i.test(input.captionColor||''))out.captionColor=input.captionColor;
  if(Object.hasOwn(fonts,input.captionFontFamily))out.captionFontFamily=input.captionFontFamily;
  for(const [k,min,max] of [['captionFontSize',24,80],['captionOutlineWidth',0,6],['captionX',56,1024],['captionY',60,1870]])if(Number.isFinite(input[k]))out[k]=clamp(input[k],min,max);
+ if(typeof input.timerEnabled==='boolean')out.timerEnabled=input.timerEnabled;
+ if([0,3,5,10].includes(input.defaultTimer))out.defaultTimer=input.defaultTimer;
+ if(!out.timerEnabled)out.defaultTimer=0;
+ for(const group of ['captureEffects','photoReview'])for(const key of Object.keys(out[group]))if(typeof input[group]?.[key]==='boolean')out[group][key]=input[group][key];
+ if(!out.photoReview.saveAlbum&&!out.photoReview.share&&!out.photoReview.download)out.photoReview.download=true;
  return out;
 }
 function textMetrics(c,s,cfg){

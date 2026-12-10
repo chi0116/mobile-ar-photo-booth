@@ -1,4 +1,4 @@
-# Mobile AR Photo Booth — M05.5.1 / v0.3.7
+# Mobile AR Photo Booth — M05.6 / v0.3.8
 
 ## 網站及管理
 - 網站：https://chi0116.github.io/mobile-ar-photo-booth/
@@ -84,4 +84,11 @@ M02 已由使用者完成 13/13 真機測試（2026-12-08，基準 commit 278d99
 ## M05.5.1 相簿優先儲存
 - 主按鈕「儲存至相簿」優先使用系統分享／儲存選單，提示選擇儲存影像；網頁不能指定系統選單的目的地或確認相簿寫入。
 - 分享及下載 PNG 為獨立操作。若原生選單不支援或開啟失敗，儲存按鈕提供可長按的原圖及手動下載後備。取消不會自動下載。
-- 保留原始 PNG、相框、設定、管理介面及其他已驗收功能。M05.5.1 待真機驗收。
+- 保留原始 PNG、相框、設定、管理介面及其他已驗收功能。M05.5.1 已於 2026-12-10 完成 14/14 使用者驗收（commit bd3a130）；M05.5 正式通過。
+
+## M05.6 管理功能設定
+- 新增 Countdown、Capture Animation、Photo Review 設定及快速跳轉。預覽區即時列出功能狀態；「試用目前拍攝功能設定」另開 feature-test.html，只以網址片段傳遞功能設定，使用已發佈相框及句子，不修改正式網站。
+- timerEnabled 預設 true；defaultTimer 預設 0，可選 0/3/5/10。停用倒數時回復 0，控制列隱藏。
+- captureEffects（flash/shutter/countdown/transition）及 photoReview（saveAlbum/share/download/zoom）預設全部 true；舊設定自動補預設。減少動態效果仍優先。
+- 至少保留一種儲存或傳送方式，否則禁止匯出 JSON/ZIP 及試用。手動無效設定保留下載；只有分享而裝置不支援或分享失敗時顯示必要下載後備；相簿長按儲存頁保留後備下載。
+- 匯入、匯出、還原同步新設定；同事自行提交 config.json 及 assets/frame.png，毋須 AI 或後端。正式 config.json 及相框保持原檔。M05.6 待真機驗收。

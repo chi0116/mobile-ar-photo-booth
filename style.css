@@ -98,3 +98,6 @@ main.is-review #status{background:#292b33;border-radius:8px;padding:7px 9px;font
 #save-help-image{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;-webkit-touch-callout:default;user-select:auto}
 #save-help-download{flex:none;border-radius:10px;min-height:44px}
 @media(max-width:340px){.review-actions button svg,.review-actions a svg{display:none}.review-actions button,.review-actions a.action{font-size:12px}}
+
+/* M05.6 */
+.review-actions{grid-template-columns:repeat(var(--review-columns,3),minmax(0,1fr))}
