@@ -12,6 +12,12 @@ function randomCaption(){const other=CONFIG.captions.filter(s=>s!==activeCaption
 
 // M05.3: keep dropdown, position indicator and live artwork in sync.
 const stage=frame.parentElement;
+const main=document.querySelector('main');
+const viewer=PhotoReview.create({dialog:$('photo-viewer'),area:$('viewer-area'),image:$('viewer-image'),close:$('viewer-close'),minus:$('viewer-minus'),plus:$('viewer-plus'),reset:$('viewer-reset'),label:$('viewer-scale'),opener:$('open-viewer')});
+let sharing=false;
+function openViewer(){if(!busy&&!preview.hidden&&photoURL)viewer.show(photoURL);}
+$('open-viewer').onclick=openViewer;preview.onclick=openViewer;
+$('download').addEventListener('click',e=>{if(!photoURL){e.preventDefault();return;}say('已要求下載 PNG。請檢查下載項目；如需儲存至相簿，可使用分享選單或長按相片（視乎裝置）。');});
 const effects=CaptureEffects.create({flash:$('capture-flash'),shutter:$('shoot'),number:$('countdown-number'),preview,feedback:$('capture-feedback'),options:CaptureEffects.defaults,reduced:()=>typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches});
 let swipeStart=null;
 function canNavigate(){return CONFIG.captionMode==='C'&&timerReady&&!busy&&!countdown.running&&preview.hidden&&!document.hidden&&CONFIG.captions.length>1;}
@@ -101,7 +107,7 @@ $('timer-cancel').onclick=()=>countdown.cancel();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)countdown.cancel();});
 window.addEventListener('pagehide',()=>countdown.cancel());
 
-function clearPhoto(){if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;photoFile=null;preview.removeAttribute('src');$('download').removeAttribute('href');}
+function clearPhoto(){viewer.hide();if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;photoFile=null;preview.removeAttribute('src');$('download').removeAttribute('href');}
 async function shoot(){
  if(busy||!preview.hidden)return;
  if(source==='camera'&&(!stream||video.readyState<2||!video.videoWidth)){say('相機尚未準備好，請再試。');return;}
@@ -117,15 +123,22 @@ async function shoot(){
   clearPhoto();photoURL=URL.createObjectURL(blob);photoFile=new File([blob],'AR-Photo.png',{type:'image/png'});
   preview.src=photoURL;preview.hidden=false;stage.classList.remove('caption-swipe');
   $('mode').hidden=true;$('live').hidden=true;$('timer-panel').hidden=true;$('caption-panel').hidden=true;
-  $('review').hidden=false;$('download').href=photoURL;stopCamera();
-  effects.success();say('拍攝完成！可儲存、下載或重新拍攝。');
+  $('review').hidden=false;main.classList.add('is-review');$('download').href=photoURL;stopCamera();
+  effects.success();say('拍攝完成！可儲存 PNG、分享或放大檢視。');
  }catch(e){effects.reset();say('未能產生相片，請再試。');}
  finally{locked.forEach(([el,disabled])=>{el.disabled=disabled;});busy=false;}
 }
-async function retake(){if(busy||preview.hidden)return;effects.reset();preview.hidden=true;syncCaptionNavigation();clearPhoto();$('mode').hidden=false;$('review').hidden=true;$('live').hidden=false;$('timer-panel').hidden=false;$('caption-panel').hidden=CONFIG.captionMode==='A';if(CONFIG.captionMode==='B'){randomCaption();renderFrame();}if(source==='camera'){await startCamera(facing);}else{say('準備好再拍一張。');}}
-async function save(){if(!photoFile)return;try{if(navigator.share&&navigator.canShare?.({files:[photoFile]})){await navigator.share({files:[photoFile]});say('請在系統分享選單選擇儲存圖片或儲存至檔案（如有提供）。');return;}}catch(e){if(e.name==='AbortError')return;}say('請按「下載 PNG」，或長按預覽相片並選擇儲存圖片（視乎瀏覽器）。');}
-$('start').onclick=()=>startCamera();$('flip').onclick=()=>startCamera(facing==='user'?'environment':'user');$('shoot').onclick=requestShot;$('retake').onclick=retake;$('save').onclick=save;$('upload').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;const u=URL.createObjectURL(f);try{const img=new Image();img.src=u;await img.decode();stopCamera();cover(demo.getContext('2d'),img,W,H);source='upload';video.hidden=true;demo.hidden=false;$('mode').textContent='PHOTO';$('start').hidden=false;$('flip').hidden=true;say('已載入本機相片，按快門預覽合成效果。');}catch(err){say('未能讀取此相片格式，請選擇 JPG 或 PNG。');}finally{URL.revokeObjectURL(u);busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}};
-window.addEventListener('pagehide',()=>{effects.reset();stopCamera();});window.addEventListener('pageshow',e=>{if(e.persisted&&source==='camera'&&!stream&&preview.hidden){source='demo';video.hidden=true;demo.hidden=false;$('start').hidden=false;$('flip').hidden=true;$('mode').textContent='DEMO';say('請重新開啟相機。');}});
+async function retake(){if(busy||preview.hidden||sharing)return;viewer.hide();effects.reset();main.classList.remove('is-review');preview.hidden=true;syncCaptionNavigation();clearPhoto();$('mode').hidden=false;$('review').hidden=true;$('live').hidden=false;$('timer-panel').hidden=false;$('caption-panel').hidden=CONFIG.captionMode==='A';if(CONFIG.captionMode==='B'){randomCaption();renderFrame();}if(source==='camera'){await startCamera(facing);}else{say('準備好再拍一張。');}}
+async function sharePhoto(){
+ if(!photoFile||sharing||busy)return;
+ if(!PhotoReview.canShare(navigator,photoFile)){say('此瀏覽器不支援直接分享相片。請按「儲存相片（PNG）」下載，然後從裝置分享或儲存至相簿。');return;}
+ const file=photoFile;sharing=true;$('share').disabled=$('retake').disabled=true;
+ try{await navigator.share({files:[file]});if(photoFile===file)say('已完成系統分享操作；相片是否儲存至相簿，請在裝置確認。');}
+ catch(e){if(photoFile===file)say(e?.name==='AbortError'?'已取消分享，相片仍可儲存。':'未能直接分享，請先儲存 PNG 再分享。');}
+ finally{sharing=false;$('share').disabled=$('retake').disabled=false;}
+}
+$('start').onclick=()=>startCamera();$('flip').onclick=()=>startCamera(facing==='user'?'environment':'user');$('shoot').onclick=requestShot;$('retake').onclick=retake;$('share').onclick=sharePhoto;$('upload').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;const u=URL.createObjectURL(f);try{const img=new Image();img.src=u;await img.decode();stopCamera();cover(demo.getContext('2d'),img,W,H);source='upload';video.hidden=true;demo.hidden=false;$('mode').textContent='PHOTO';$('start').hidden=false;$('flip').hidden=true;say('已載入本機相片，按快門預覽合成效果。');}catch(err){say('未能讀取此相片格式，請選擇 JPG 或 PNG。');}finally{URL.revokeObjectURL(u);busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}};
+window.addEventListener('pagehide',()=>{viewer.hide();effects.reset();stopCamera();});window.addEventListener('pageshow',e=>{if(e.persisted&&source==='camera'&&!stream&&preview.hidden){source='demo';video.hidden=true;demo.hidden=false;$('start').hidden=false;$('flip').hidden=true;$('mode').textContent='DEMO';say('請重新開啟相機。');}});
 async function init(){
   sample();
   let warning='';
