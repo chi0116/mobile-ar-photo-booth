@@ -123,8 +123,42 @@ function setupCaptions(){
 }
 function drawFrame(c){PhotoDesign.draw(c,frameImage,activeCaption,CONFIG);}
 function renderFrame(){const c=PhotoDesign.preparePreview(frame);c.clearRect(0,0,W,H);drawFrame(c);}
-function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;}
-async function startCamera(next=facing){if(busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;stopCamera();try{if(!navigator.mediaDevices?.getUserMedia)throw Error('SECURE');say('正在開啟相機…');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:1920},height:{ideal:1080}}});facing=stream.getVideoTracks()[0].getSettings().facingMode||next;mirrored=facing==='user';video.srcObject=stream;await video.play();video.style.transform=mirrored?'scaleX(-1)':'none';video.hidden=false;demo.hidden=true;source='camera';$('mode').textContent='LIVE';$('start').hidden=true;$('flip').hidden=false;permissionIssue=null;refreshAccess();say('相機已就緒，按白色快門拍照。');}catch(e){stopCamera();video.hidden=true;demo.hidden=false;source='demo';$('mode').textContent='DEMO';$('start').hidden=false;$('flip').hidden=true;permissionIssue=EventAccess.cameraError(e,window.isSecureContext!==false);say(permissionIssue.title+'，請查看指引。');showAccess();}finally{busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}}
+const cameraLease=CameraLifecycle.create();
+let cameraOpening=false,captureInProgress=false,pageGone=false;
+function stopCamera(){cameraLease.invalidate();CameraLifecycle.stopTracks(stream);stream=null;video.srcObject=null;}
+function cameraControls(disabled){$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=disabled;}
+function returnToDemo(message){
+ video.hidden=true;demo.hidden=false;source='demo';$('mode').textContent='DEMO';$('start').hidden=false;$('flip').hidden=true;
+ if(message)say(message);
+}
+function pauseCamera(message='相機已暫停。返回後請按「開啟相機」。'){
+ if(!stream&&!cameraOpening)return;
+ const wasOpening=cameraOpening;stopCamera();cameraOpening=false;
+ if(wasOpening){busy=false;cameraControls(false);}
+ if(preview.hidden&&!captureInProgress){returnToDemo(message);}
+}
+async function startCamera(next=facing){
+ if(busy||document.hidden||pageGone)return;
+ busy=true;cameraOpening=true;cameraControls(true);stopCamera();
+ const ticket=cameraLease.begin();
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('SECURE');
+  say('正在開啟相機…');
+  const acquired=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:1920},height:{ideal:1080}}});
+  if(!cameraLease.accept(ticket,acquired,document.hidden||pageGone)){if(cameraLease.current(ticket)){cameraOpening=false;busy=false;cameraControls(false);returnToDemo('相機已暫停，請重新開啟。');}return;}
+  stream=acquired;facing=stream.getVideoTracks()[0].getSettings().facingMode||next;mirrored=facing==='user';video.srcObject=stream;
+  for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(stream===acquired){pauseCamera('相機已停止，請重新開啟相機。');}});
+  await video.play();
+  if(!cameraLease.current(ticket)||document.hidden||pageGone){if(stream===acquired)pauseCamera();return;}
+  // A previously imported local image is no longer needed when live camera starts.
+  sample();video.style.transform=mirrored?'scaleX(-1)':'none';video.hidden=false;demo.hidden=true;source='camera';$('mode').textContent='LIVE';$('start').hidden=true;$('flip').hidden=false;
+  permissionIssue=null;refreshAccess();say('相機已就緒，按白色快門拍照。');
+ }catch(e){
+  if(!cameraLease.current(ticket))return;
+  CameraLifecycle.stopTracks(stream);stream=null;video.srcObject=null;returnToDemo();
+  permissionIssue=EventAccess.cameraError(e,window.isSecureContext!==false);say(permissionIssue.title+'，請查看指引。');if(!document.hidden&&!pageGone)showAccess();
+ }finally{if(cameraLease.current(ticket)){cameraOpening=false;busy=false;cameraControls(false);}}
+}
 
 // M05.2: timer UI locks all capture-affecting controls until cancel or finish.
 let timerSeconds=0,timerReady=false;
@@ -146,7 +180,7 @@ const countdown=PhotoCountdown.create({
  onFinish:()=>{restoreTimerUI();if(document.hidden){say('已取消倒數，請重新拍攝。');return;}void shoot();}
 });
 function requestShot(){
- if(!timerReady||busy||countdown.running||!preview.hidden)return;
+ if(!timerReady||busy||countdown.running||!preview.hidden||document.hidden||pageGone)return;
  if(source==='camera'&&(!stream||video.readyState<2||!video.videoWidth)){say('相機尚未準備好，請再試。');return;}
  effects.press();
  if(!CONFIG.timerEnabled||timerSeconds===0){void shoot();return;}
@@ -177,24 +211,26 @@ function reviewPrompt(){
 }
 function clearPhoto(){closeSaveHelp();viewer.hide();if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;photoFile=null;preview.removeAttribute('src');$('download').removeAttribute('href');}
 async function shoot(){
- if(busy||!preview.hidden)return;
+ if(busy||!preview.hidden||document.hidden||pageGone)return;
  if(source==='camera'&&(!stream||video.readyState<2||!video.videoWidth)){say('相機尚未準備好，請再試。');return;}
- busy=true;swipeStart=null;
+ busy=true;captureInProgress=true;swipeStart=null;
+ let out=null;
  const locked=[...timerLocks.map(id=>$(id)),...timerButtons].map(el=>[el,el.disabled]);
  locked.forEach(([el])=>{el.disabled=true;});
  try{
-  const out=document.createElement('canvas');out.width=W;out.height=H;
+  out=document.createElement('canvas');out.width=W;out.height=H;
   const ctx=out.getContext('2d');cover(ctx,source==='camera'?video:demo,W,H,source==='camera'&&mirrored);drawFrame(ctx);
   effects.processing();say('正在處理相片…');
   const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));
+  if(pageGone)return;
   if(!blob)throw Error('No image');
   clearPhoto();photoURL=URL.createObjectURL(blob);photoFile=new File([blob],'AR-Photo.png',{type:'image/png'});
   preview.src=photoURL;preview.hidden=false;stage.classList.remove('caption-swipe');
   $('mode').hidden=true;$('live').hidden=true;$('timer-panel').hidden=true;$('caption-panel').hidden=true;
   $('review').hidden=false;applyReviewOptions();main.classList.add('is-review');$('download').href=photoURL;stopCamera();
-  effects.success();say(reviewPrompt());
- }catch(e){effects.reset();say('未能產生相片，請再試。');}
- finally{locked.forEach(([el,disabled])=>{el.disabled=disabled;});busy=false;}
+  if(!document.hidden)effects.success();else effects.reset();say(reviewPrompt());
+ }catch(e){effects.reset();if(source==='camera'&&!stream)returnToDemo('相機已暫停，請重新開啟再試。');else say('未能產生相片，請再試。');}
+ finally{if(out){out.width=0;out.height=0;}captureInProgress=false;locked.forEach(([el,disabled])=>{el.disabled=disabled;});busy=false;}
 }
 async function retake(){if(busy||preview.hidden||sharing)return;viewer.hide();effects.reset();main.classList.remove('is-review');preview.hidden=true;syncCaptionNavigation();clearPhoto();$('mode').hidden=false;$('review').hidden=true;$('live').hidden=false;$('timer-panel').hidden=!CONFIG.timerEnabled;$('caption-panel').hidden=CONFIG.captionMode==='A';if(CONFIG.captionMode==='B'){randomCaption();renderFrame();}if(source==='camera'){await startCamera(facing);}else{say('準備好再拍一張。');}}
 async function photoAction(action){
@@ -207,8 +243,14 @@ async function photoAction(action){
  }finally{sharing=false;$('save-album').disabled=$('share').disabled=$('retake').disabled=false;}
 }
 $('save-album').onclick=()=>photoAction('save');
-$('start').onclick=()=>startCamera();$('flip').onclick=()=>startCamera(facing==='user'?'environment':'user');$('shoot').onclick=requestShot;$('retake').onclick=retake;$('share').onclick=()=>photoAction('share');$('upload').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;const u=URL.createObjectURL(f);try{const img=new Image();img.src=u;await img.decode();stopCamera();cover(demo.getContext('2d'),img,W,H);source='upload';video.hidden=true;demo.hidden=false;$('mode').textContent='PHOTO';$('start').hidden=false;$('flip').hidden=true;say('已載入本機相片，按快門預覽合成效果。');}catch(err){say('未能讀取此相片格式，請選擇 JPG 或 PNG。');}finally{URL.revokeObjectURL(u);busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}};
-window.addEventListener('pagehide',()=>{closeSaveHelp();viewer.hide();effects.reset();stopCamera();});window.addEventListener('pageshow',e=>{if(e.persisted&&source==='camera'&&!stream&&preview.hidden){source='demo';video.hidden=true;demo.hidden=false;$('start').hidden=false;$('flip').hidden=true;$('mode').textContent='DEMO';say('請重新開啟相機。');}});
+$('start').onclick=()=>startCamera();$('flip').onclick=()=>startCamera(facing==='user'?'environment':'user');$('shoot').onclick=requestShot;$('retake').onclick=retake;$('share').onclick=()=>photoAction('share');$('upload').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||busy)return;busy=true;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=true;const u=URL.createObjectURL(f);try{const img=new Image();img.src=u;await img.decode();if(pageGone)return;stopCamera();cover(demo.getContext('2d'),img,W,H);source='upload';video.hidden=true;demo.hidden=false;$('mode').textContent='PHOTO';$('start').hidden=false;$('flip').hidden=true;say('已載入本機相片，按快門預覽合成效果。');}catch(err){say('未能讀取此相片格式，請選擇 JPG 或 PNG。');}finally{URL.revokeObjectURL(u);busy=false;$('start').disabled=$('flip').disabled=$('shoot').disabled=$('upload').disabled=false;}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){countdown.cancel();pauseCamera();effects.reset();}});
+window.addEventListener('pagehide',e=>{
+ if(!e.persisted)pageGone=true;
+ countdown.cancel();pauseCamera();closeSaveHelp();viewer.hide();effects.reset();stopCamera();
+ if(!e.persisted&&!sharing){clearPhoto();demo.width=0;demo.height=0;}
+});
+window.addEventListener('pageshow',e=>{if(e.persisted){pageGone=false;if(source==='camera'&&!stream&&preview.hidden&&!captureInProgress)returnToDemo('請重新開啟相機。');}});
 async function init(){
   sample();
   let warning='';

@@ -118,3 +118,7 @@ main.is-review #access-open{display:none}
 #access-warning strong{color:#ffe1a0}
 #access-url{width:100%;min-height:40px;background:#15161b;color:#fff;border:1px solid #777;border-radius:6px;padding:6px;font-size:16px;margin:6px 0}
 .access-actions{display:flex;gap:6px;flex-wrap:wrap}.access-actions button{flex:1}
+
+/* M06.4: privacy details inside existing guide, no extra capture controls. */
+.privacy-notice{border-top:1px solid #646875;padding-top:9px;display:grid;gap:6px;font-size:13px;line-height:1.45}
+.privacy-notice a{color:#e9d4c9;text-underline-offset:3px}
